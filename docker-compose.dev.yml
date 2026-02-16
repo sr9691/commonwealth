@@ -1,0 +1,30 @@
+version: "3.8"
+
+# Development overrides - use with: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+services:
+  backend:
+    environment:
+      FLASK_ENV: development
+    command: >
+      sh -c "
+        pip install -r requirements.txt &&
+        flask db init 2>/dev/null || true &&
+        flask db migrate -m 'auto' 2>/dev/null || true &&
+        flask db upgrade &&
+        flask run --host=0.0.0.0 --port=5000 --reload --debug
+      "
+    volumes:
+      - ./backend:/app
+
+  # In dev, run React dev server instead of nginx
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3000:3000"
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
